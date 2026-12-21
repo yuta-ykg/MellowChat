@@ -43,19 +43,37 @@ struct Chat: Codable, Identifiable, Equatable {
     }
 }
 
+struct Friend: Codable, Identifiable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var emoji: String
+    var tintHex: UInt32
+    var isOnline: Bool
+}
+
 final class ChatStore: ObservableObject {
     @Published var chats: [Chat] {
-        didSet { save() }
+        didSet { saveChats() }
+    }
+    @Published var friends: [Friend] {
+        didSet { saveFriends() }
     }
 
-    private let storageKey = "mellow.swiftui.chats.v1"
+    private let chatStorageKey = "mellow.swiftui.chats.v1"
+    private let friendStorageKey = "mellow.swiftui.friends.v1"
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = UserDefaults.standard.data(forKey: chatStorageKey),
            let saved = try? JSONDecoder().decode([Chat].self, from: data) {
             chats = saved
         } else {
             chats = Self.sampleChats()
+        }
+        if let data = UserDefaults.standard.data(forKey: friendStorageKey),
+           let saved = try? JSONDecoder().decode([Friend].self, from: data) {
+            friends = saved
+        } else {
+            friends = Self.sampleFriends()
         }
     }
 
@@ -91,9 +109,46 @@ final class ChatStore: ObservableObject {
         )
     }
 
-    private func save() {
+    @discardableResult
+    func addFriend(named name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              !friends.contains(where: { $0.name.localizedCaseInsensitiveCompare(trimmed) == .orderedSame }) else {
+            return false
+        }
+        friends.insert(Friend(name: trimmed, emoji: "🙂", tintHex: 0x83AD91, isOnline: false), at: 0)
+        return true
+    }
+
+    func removeFriend(_ friendID: UUID) {
+        friends.removeAll { $0.id == friendID }
+    }
+
+    func startChat(with friendID: UUID) -> UUID? {
+        guard let friend = friends.first(where: { $0.id == friendID }) else { return nil }
+        if let existing = chats.first(where: { $0.name.localizedCaseInsensitiveCompare(friend.name) == .orderedSame }) {
+            return existing.id
+        }
+        let chat = Chat(
+            name: friend.name,
+            emoji: friend.emoji,
+            tintHex: friend.tintHex,
+            isOnline: friend.isOnline,
+            unreadCount: 0,
+            messages: []
+        )
+        chats.insert(chat, at: 0)
+        return chat.id
+    }
+
+    private func saveChats() {
         guard let data = try? JSONEncoder().encode(chats) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        UserDefaults.standard.set(data, forKey: chatStorageKey)
+    }
+
+    private func saveFriends() {
+        guard let data = try? JSONEncoder().encode(friends) else { return }
+        UserDefaults.standard.set(data, forKey: friendStorageKey)
     }
 
     private static func sampleChats() -> [Chat] {
@@ -137,6 +192,15 @@ final class ChatStore: ObservableObject {
             )
         ]
     }
+
+    private static func sampleFriends() -> [Friend] {
+        [
+            Friend(name: "みか", emoji: "🌷", tintHex: 0xE9A4A6, isOnline: true),
+            Friend(name: "そうた", emoji: "🧢", tintHex: 0x7194AD, isOnline: true),
+            Friend(name: "ゆき", emoji: "🐈", tintHex: 0xA58BB9, isOnline: false),
+            Friend(name: "けん", emoji: "🎧", tintHex: 0xD18C66, isOnline: false)
+        ]
+    }
 }
 
 // MARK: - Main screen
@@ -171,6 +235,8 @@ struct ContentView: View {
     @State private var selectedTab: MainTab = .talk
     @State private var showNewChat = false
     @State private var newChatName = ""
+    @State private var showAddFriend = false
+    @State private var newFriendName = ""
     @State private var showFeatureAlert = false
     @State private var featureAlertTitle = ""
     @State private var path: [UUID] = []
@@ -182,6 +248,20 @@ struct ContentView: View {
         return result.filter { $0.name.localizedCaseInsensitiveContains(query) || $0.preview.localizedCaseInsensitiveContains(query) }
     }
 
+    private var filteredFriends: [Friend] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = store.friends.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        guard !query.isEmpty else { return result }
+        return result.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+
+    private var canAddFriend: Bool {
+        let name = newFriendName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !name.isEmpty && !store.friends.contains {
+            $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
+        }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
@@ -189,7 +269,7 @@ struct ContentView: View {
                 searchField
 
                 HStack {
-                    Text("メッセージ")
+                    Text(selectedTab == .talk ? "メッセージ" : "友だち  \(filteredFriends.count)")
                         .font(.system(size: 11, weight: .bold))
                         .tracking(1.1)
                         .foregroundStyle(Color(hex: 0x9AA39E))
@@ -199,19 +279,23 @@ struct ContentView: View {
                 .padding(.top, 17)
                 .padding(.bottom, 6)
 
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(filteredChats) { chat in
-                            NavigationLink(value: chat.id) {
-                                ConversationRow(chat: chat)
+                if selectedTab == .talk {
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(filteredChats) { chat in
+                                NavigationLink(value: chat.id) {
+                                    ConversationRow(chat: chat)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
+                        .padding(.horizontal, 9)
+                        .padding(.bottom, 12)
                     }
-                    .padding(.horizontal, 9)
-                    .padding(.bottom, 12)
+                    .scrollIndicators(.hidden)
+                } else {
+                    friendsList
                 }
-                .scrollIndicators(.hidden)
 
                 HStack(spacing: 10) {
                     Text("自")
@@ -271,6 +355,37 @@ struct ContentView: View {
             } message: {
                 Text("この機能は次のステップで追加できます。")
             }
+            .sheet(isPresented: $showAddFriend) {
+                NavigationStack {
+                    Form {
+                        Section("友だち") {
+                            TextField("名前", text: $newFriendName)
+                                .textInputAutocapitalization(.never)
+                            if !newFriendName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !canAddFriend {
+                                Text("この友だちは追加済みです")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .navigationTitle("友だちを追加")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("キャンセル") { newFriendName = ""; showAddFriend = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("追加") {
+                                store.addFriend(named: newFriendName)
+                                newFriendName = ""
+                                showAddFriend = false
+                            }
+                            .disabled(!canAddFriend)
+                        }
+                    }
+                }
+                .presentationDetents([.medium])
+            }
         }
         .tint(Color(hex: 0x06C755))
     }
@@ -295,7 +410,11 @@ struct ContentView: View {
             Spacer()
 
             Button {
-                showNewChat = true
+                if selectedTab == .friends {
+                    showAddFriend = true
+                } else {
+                    showNewChat = true
+                }
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 17, weight: .medium))
@@ -303,7 +422,7 @@ struct ContentView: View {
                     .frame(width: 38, height: 38)
                     .background(Color(hex: 0xF4F7F5), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             }
-            .accessibilityLabel("新しいチャット")
+            .accessibilityLabel(selectedTab == .friends ? "友だちを追加" : "新しいチャット")
         }
         .padding(.horizontal, 22)
         .frame(height: 70)
@@ -314,7 +433,7 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Color(hex: 0xA0AAA4))
-            TextField("メッセージを検索", text: $searchText)
+            TextField(selectedTab == .friends ? "友だちを検索" : "メッセージを検索", text: $searchText)
                 .font(.system(size: 14))
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
@@ -325,13 +444,55 @@ struct ContentView: View {
         .padding(.horizontal, 18)
     }
 
+    private var friendsList: some View {
+        Group {
+            if filteredFriends.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "person.2")
+                        .font(.system(size: 30))
+                        .foregroundStyle(Color(hex: 0x06C755))
+                    Text(searchText.isEmpty ? "まだ友だちがいません" : "友だちが見つかりません")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color(hex: 0x526057))
+                    Button("友だちを追加") { showAddFriend = true }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(hex: 0x049E43))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 2) {
+                        ForEach(filteredFriends) { friend in
+                            FriendRow(
+                                friend: friend,
+                                onMessage: { openConversation(with: friend) },
+                                onRemove: { store.removeFriend(friend.id) }
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.bottom, 12)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    private func openConversation(with friend: Friend) {
+        guard let chatID = store.startChat(with: friend.id) else { return }
+        selectedTab = .talk
+        searchText = ""
+        path.append(chatID)
+    }
+
     private func selectTab(_ tab: MainTab) {
-        guard tab == .talk else {
+        guard tab != .settings else {
             featureAlertTitle = tab.title
             showFeatureAlert = true
             return
         }
         selectedTab = tab
+        searchText = ""
     }
 }
 
@@ -375,6 +536,67 @@ private struct ConversationRow: View {
         .padding(.horizontal, 11)
         .padding(.vertical, 12)
         .background(Color.clear, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+    }
+}
+
+private struct FriendRow: View {
+    let friend: Friend
+    let onMessage: () -> Void
+    let onRemove: () -> Void
+    @State private var confirmRemove = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(friend.emoji)
+                .font(.system(size: 21))
+                .frame(width: 48, height: 48)
+                .background(Color(hex: friend.tintHex), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    if friend.isOnline {
+                        Circle().fill(Color(hex: 0x20CF70)).frame(width: 11, height: 11)
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .offset(x: 1, y: 1)
+                    }
+                }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(friend.name)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x18211D))
+                Text(friend.isOnline ? "オンライン" : "友だち")
+                    .font(.system(size: 11))
+                    .foregroundStyle(friend.isOnline ? Color(hex: 0x20B961) : Color(hex: 0x929B96))
+            }
+            Spacer(minLength: 4)
+
+            Button(action: onMessage) {
+                Label("トーク", systemImage: "bubble.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x049E43))
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 8)
+                    .background(Color(hex: 0xEAF8EF), in: Capsule())
+            }
+            .buttonStyle(.plain)
+
+            Button { confirmRemove = true } label: {
+                Image(systemName: "minus.circle")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Color(hex: 0xA0AAA4))
+                    .frame(width: 28, height: 36)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("友だちを削除")
+            .confirmationDialog("友だちを削除", isPresented: $confirmRemove, titleVisibility: .visible) {
+                Button("削除", role: .destructive, action: onRemove)
+                Button("キャンセル", role: .cancel) { }
+            } message: {
+                Text("\(friend.name)を友だち一覧から削除します。")
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 12)
         .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 }

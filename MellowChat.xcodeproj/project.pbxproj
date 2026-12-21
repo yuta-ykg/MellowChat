@@ -5,14 +5,16 @@
 	objectVersion = 56;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		A10000000000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* ContentView.swift */; };
-		A10000000000000000000002 /* MellowChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* MellowChatApp.swift */; };
+	/* Begin PBXBuildFile section */
+			A10000000000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* ContentView.swift */; };
+			A10000000000000000000002 /* MellowChatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* MellowChatApp.swift */; };
+			A10000000000000000000003 /* RemoteBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* RemoteBackend.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000011 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		A10000000000000000000012 /* MellowChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MellowChatApp.swift; sourceTree = "<group>"; };
+			A10000000000000000000012 /* MellowChatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MellowChatApp.swift; sourceTree = "<group>"; };
+			A10000000000000000000014 /* RemoteBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteBackend.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* MellowChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MellowChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -36,9 +38,10 @@
 		};
 		A10000000000000000000032 /* MellowChat */ = {
 			isa = PBXGroup;
-			children = (
-				A10000000000000000000011 /* ContentView.swift */,
-				A10000000000000000000012 /* MellowChatApp.swift */,
+				children = (
+					A10000000000000000000011 /* ContentView.swift */,
+					A10000000000000000000012 /* MellowChatApp.swift */,
+					A10000000000000000000014 /* RemoteBackend.swift */,
 			);
 			path = MellowChat;
 			sourceTree = "<group>";
@@ -75,9 +78,10 @@
 		A10000000000000000000051 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (
-				A10000000000000000000001 /* ContentView.swift in Sources */,
-				A10000000000000000000002 /* MellowChatApp.swift in Sources */,
+				files = (
+					A10000000000000000000001 /* ContentView.swift in Sources */,
+					A10000000000000000000002 /* MellowChatApp.swift in Sources */,
+					A10000000000000000000003 /* RemoteBackend.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

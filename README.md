@@ -1,28 +1,46 @@
 # MellowChat
 
-LINE風のシンプルなメッセージ画面を試すプロトタイプです。ブラウザで動くWeb版と、SwiftUIで作ったiOS版を含みます。
+LINE風のシンプルなメッセージアプリの試作です。ブラウザで動くWeb版と、SwiftUIで作ったiOS版を含み、両方の友だち・会話・メッセージをSupabaseで同期します。
+
+## できること
+
+- メールアドレスでの登録・ログイン・サインアウト
+- 表示名やユーザー名でのプロフィール検索、友だち申請、承認・拒否、友だち削除
+- 友だちとの1対1会話の作成、メッセージの送受信
+- 友だち・会話・メッセージのクラウド読み書き
+
+各クライアントはWeb版が約4秒、iOS版が約5秒間隔で更新を確認します。Supabase Realtimeにも申請とメッセージのテーブルを登録していますが、クライアント側の画面更新はポーリング方式です。
 
 ## Web版
 
-`web/index.html` をブラウザで開くと試せます。トーク一覧・検索・新規トーク、友だち一覧・検索・追加・削除、友だちからトークを始める機能に対応します。現在のWeb版は会話内容と友だち一覧をブラウザのlocalStorageに保存します。
+リポジトリのルートでローカルHTTPサーバーを起動し、`http://localhost:8000/web/` を開きます。
+
+```sh
+python3 -m http.server 8000
+```
 
 ## iOS版
 
 1. macOSのXcode 15以降で `MellowChat.xcodeproj` を開きます。
 2. `MellowChat` schemeを選び、iOS 17以降のSimulatorまたは接続したiPhoneを選択します。
-3. 実機で実行する場合は、XcodeのSigning & CapabilitiesでApple Developerチームを選んでください。
+3. 実機で実行する場合は、XcodeのSigning & CapabilitiesでApple Developerチームを選びます。
 4. ▶︎を押して実行します。
 
-会話一覧、検索、新規トーク、友だち一覧・検索・追加・削除、友だちからのトーク開始に対応し、会話内容と友だち一覧は端末内のUserDefaultsに保存されます。ボトムバーは半透明マテリアル、ぼかし、光沢エッジを使ったLiquid Glass風の見た目です。
+サインイン状態はWeb版ではlocalStorage、iOS版ではKeychainに保存します。ボトムバーは半透明マテリアル、ぼかし、光沢エッジを使ったLiquid Glass風の見た目です。
 
-## Supabaseバックエンド
+## Supabase
 
-東京リージョンのSupabaseプロジェクトにMVP用スキーマを適用済みです。テーブルは `profiles`、`friend_requests`、`friendships`、`conversations`、`conversation_members`、`messages`。すべてRLSを有効にし、プロフィールテーブルは本人または友だちだけが参照可能です。認証済みユーザー向けの検索RPCは、ユーザー名・表示名に一致するプロフィール情報だけを最大20件返します。会話・メッセージは参加者だけが参照でき、メッセージ送信も参加者に限定しています。友だち申請/承認・削除・1対1会話作成は認証済みRPCに限定し、メッセージと友だち申請はRealtime publicationに登録しています。
+接続先は東京リージョンのプロジェクト `vxghlwzbmeugozlquffc` です。Web版とiOS版の公開クライアント設定は、各クライアントのソースに設定済みです。別のSupabaseプロジェクトに接続する場合は、`web/index.html` と `MellowChat/RemoteBackend.swift` のURLとpublishable keyを更新してください。
 
-再現用SQLは [`supabase/migrations/20261222000000_mellowchat_mvp_backend.sql`](supabase/migrations/20261222000000_mellowchat_mvp_backend.sql) にあります。`service_role` キーはクライアントやリポジトリに含めないでください。クライアントに設定する場合はpublishable keyのみを使い、RLSを維持してください。
+スキーマは次のテーブルを使います: `profiles`、`friend_requests`、`friendships`、`conversations`、`conversation_members`、`messages`。プロフィールはAuth登録時に作成されます。全テーブルでRLSを有効にし、プロフィール検索・申請の送受信・承認/拒否・削除・1対1会話作成は認証済みRPCを通します。会話とメッセージは参加者だけが参照でき、送信者本人による投稿に限定しています。
+
+SQLマイグレーションは次の順に適用します。
+
+1. [`20261222000000_mellowchat_mvp_backend.sql`](supabase/migrations/20261222000000_mellowchat_mvp_backend.sql)
+2. [`20261222000001_friend_request_listing.sql`](supabase/migrations/20261222000001_friend_request_listing.sql)
+
+クライアントにはpublishable keyのみを設定してください。`service_role` keyをアプリや公開リポジトリに含めないでください。Authでメール確認が有効な場合、登録後に確認メールのリンクを開いてからログインします。
 
 ## 試作段階の範囲
 
-Supabaseのデータベース基盤は用意しましたが、Web版・iOS版はまだSupabase AuthやDBに接続していません。両クライアントの友だちと会話は引き続き各端末・ブラウザ内だけのデモです。アカウント登録、友だち招待・承認UI、端末間同期、プッシュ通知、画像添付、通話は今後の実装対象です。
-
-App Storeで配布する際は、一意のBundle Identifier、アプリアイコン、署名などをXcodeで設定してください。
+プッシュ通知、画像添付、音声通話、既読状態は未実装です。iOS版はこの作業環境にXcode/Swiftコンパイラがないため、Simulatorでのビルド確認は行っていません。App Storeで配布する際は、一意のBundle Identifier、アプリアイコン、署名などをXcodeで設定してください。

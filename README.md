@@ -19,6 +19,8 @@ LINE風のシンプルなメッセージアプリの試作です。ブラウザ�
 python3 -m http.server 8000
 ```
 
+未ログイン時は `web/auth.html` の専用ページに移動し、メールアドレスでログインまたは新規登録できます。登録時にメール確認が必要な場合は、確認メールを開いてからログインしてください。
+
 ## iOS版
 
 1. macOSのXcode 15以降で `MellowChat.xcodeproj` を開きます。
@@ -30,7 +32,7 @@ python3 -m http.server 8000
 
 ## Supabase
 
-接続先は東京リージョンのプロジェクト `vxghlwzbmeugozlquffc` です。Web版とiOS版の公開クライアント設定は、各クライアントのソースに設定済みです。別のSupabaseプロジェクトに接続する場合は、`web/index.html` と `MellowChat/RemoteBackend.swift` のURLとpublishable keyを更新してください。
+接続先は東京リージョンのプロジェクト `vxghlwzbmeugozlquffc` です。Web版とiOS版の公開クライアント設定は、各クライアントのソースに設定済みです。別のSupabaseプロジェクトに接続する場合は、`web/index.html`、`web/auth.html`、`MellowChat/RemoteBackend.swift` のURLとpublishable keyを更新してください。
 
 スキーマは次のテーブルを使います: `profiles`、`friend_requests`、`friendships`、`conversations`、`conversation_members`、`messages`。プロフィールはAuth登録時に作成されます。全テーブルでRLSを有効にし、プロフィール検索・申請の送受信・承認/拒否・削除・1対1会話作成は認証済みRPCを通します。会話とメッセージは参加者だけが参照でき、送信者本人による投稿に限定しています。
 

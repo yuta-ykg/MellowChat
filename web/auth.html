@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f8f4">
+<title>ログイン・新規登録 — mellow</title>
+<style>
+:root{--green:#06c755;--green-dark:#049e43;--ink:#18211d;--muted:#7f8b83;--line:#e7eee9;--soft:#f5f8f6;--shadow:0 24px 80px rgba(34,73,49,.12)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%;margin:0}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 12% 12%,#e2f6e9 0,transparent 32%),radial-gradient(circle at 90% 88%,#e7f5ec 0,transparent 28%),#f4f8f5;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.page{min-height:100vh;min-height:100dvh;padding:34px;display:grid;place-items:center}
+.auth-card{width:min(1060px,100%);min-height:min(680px,calc(100dvh - 68px));display:grid;grid-template-columns:1.02fr .98fr;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.85);border-radius:32px;box-shadow:var(--shadow)}
+.intro{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:38px 44px;background:linear-gradient(145deg,#e3f8e9 0%,#d3f3de 47%,#c4edd2 100%)}
+.intro:before,.intro:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.intro:before{width:340px;height:340px;right:-136px;top:225px;background:rgba(255,255,255,.28)}
+.intro:after{width:190px;height:190px;left:-88px;bottom:-80px;background:rgba(6,199,85,.08)}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:11px;color:#17231b;text-decoration:none;font-size:21px;font-weight:780;letter-spacing:-.55px}
+.brand-mark{width:35px;height:35px;display:grid;place-items:center;border-radius:12px;background:var(--green);color:#fff;font-size:19px;transform:rotate(-5deg);box-shadow:0 7px 14px rgba(4,158,67,.2)}
+.intro-copy{position:relative;z-index:1;margin-top:76px;max-width:390px}
+.eyebrow{margin:0 0 14px;color:#168c49;font-size:11px;font-weight:800;letter-spacing:.14em}
+.intro h1{margin:0;color:#193124;font-size:clamp(28px,3.2vw,39px);line-height:1.43;letter-spacing:-1.3px}
+.intro-copy>p:last-child{margin:13px 0 0;color:#53715e;font-size:14px;line-height:1.9}
+.chat-art{position:relative;z-index:1;width:min(360px,100%);height:210px;margin:34px auto 10px}
+.art-orb{position:absolute;width:176px;height:176px;left:50%;top:17px;transform:translateX(-50%);border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.24));box-shadow:inset 0 2px 2px #fff9,0 18px 36px #45925b16}
+.art-dot{position:absolute;border-radius:50%;background:#fff;box-shadow:0 8px 18px #34714a1c}
+.art-dot.one{width:12px;height:12px;left:34px;top:34px}.art-dot.two{width:8px;height:8px;right:45px;top:22px}.art-dot.three{width:10px;height:10px;right:22px;bottom:42px;background:#8dd8a5}
+.chat-bubble{position:absolute;display:flex;align-items:center;gap:9px;padding:12px 14px;border:1px solid rgba(255,255,255,.88);border-radius:17px;background:rgba(255,255,255,.88);box-shadow:0 10px 28px rgba(38,83,52,.1);color:#405449;font-size:12px;font-weight:650;white-space:nowrap}
+.chat-bubble.left{left:0;top:55px;border-bottom-left-radius:6px}.chat-bubble.right{right:0;bottom:38px;border-bottom-right-radius:6px;background:#b9f18c;border-color:#d4f7bc}
+.bubble-avatar{width:27px;height:27px;display:grid;place-items:center;border-radius:10px;background:#d8efdf;font-size:14px}
+.art-center{position:absolute;left:50%;top:50%;width:76px;height:76px;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:27px;background:#06c755;color:#fff;font-size:38px;font-weight:700;box-shadow:0 14px 25px rgba(6,199,85,.24);rotate:-5deg}
+.intro-foot{position:relative;z-index:1;margin-top:auto;color:#688273;font-size:11px;letter-spacing:.02em}
+.form-side{display:flex;align-items:center;justify-content:center;padding:48px clamp(30px,5.5vw,72px)}
+.form-wrap{width:100%;max-width:368px}
+.mobile-brand{display:none}
+.form-kicker{margin:0 0 9px;color:var(--green-dark);font-size:11px;font-weight:800;letter-spacing:.12em}
+.form-wrap h2{margin:0;color:#18211d;font-size:27px;letter-spacing:-.8px}
+.form-subtitle{margin:9px 0 25px;color:var(--muted);font-size:13px;line-height:1.7}
+.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 22px;border-radius:14px;background:#f3f6f4}
+.mode-tab{height:39px;border:0;border-radius:11px;background:transparent;color:#7b877f;font-size:12px;font-weight:700;transition:.18s}
+.mode-tab.active{background:#fff;color:#168c49;box-shadow:0 2px 8px rgba(28,58,39,.08)}
+.field{display:block;margin:0 0 15px}
+.field-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;color:#56635a;font-size:11px;font-weight:750}
+.field input{width:100%;height:48px;border:1px solid #e1e9e3;border-radius:13px;padding:0 14px;outline:0;background:#fff;color:var(--ink);font-size:13px;transition:border-color .18s,box-shadow .18s}
+.field input::placeholder{color:#b2bbb5}
+.field input:focus{border-color:#7ed99d;box-shadow:0 0 0 4px rgba(6,199,85,.1)}
+.form-message{margin:0 0 15px;padding:11px 12px;border-radius:12px;font-size:12px;line-height:1.65}
+.form-message.error{background:#fff0ef;color:#ab4d47}
+.form-message.success{background:#ecf9f0;color:#287343}
+.submit{width:100%;height:48px;margin-top:3px;border:0;border-radius:14px;background:var(--green);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 17px rgba(6,199,85,.2);transition:transform .15s,background .15s,box-shadow .15s}
+.submit:hover:not(:disabled){transform:translateY(-1px);background:#05b94e;box-shadow:0 10px 20px rgba(6,199,85,.25)}
+.submit:disabled{cursor:wait;opacity:.65}
+.under-form{margin:19px 0 0;text-align:center;color:#98a29b;font-size:11px;line-height:1.7}
+@media(max-width:760px){.page{padding:0;display:block;background:#fff}.auth-card{width:100%;min-height:100dvh;display:flex;flex-direction:column;border:0;border-radius:0;box-shadow:none}.intro{display:none}.form-side{min-height:100dvh;padding:34px 24px}.form-wrap{max-width:420px}.mobile-brand{display:flex;margin:0 0 58px}.form-wrap h2{font-size:25px}}
+@media(max-width:380px){.form-side{padding-left:20px;padding-right:20px}.mobile-brand{margin-bottom:42px}.form-wrap h2{font-size:23px}}
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="auth-card" aria-label="mellowアカウント">
+    <aside class="intro" aria-label="mellowの紹介">
+      <a class="brand" href="./index.html" aria-label="mellow ホーム"><span class="brand-mark">m</span><span>mellow</span></a>
+      <div class="intro-copy">
+        <p class="eyebrow">SIMPLE CHAT, CLOSE CONNECTION</p>
+        <h1>気軽な会話を、<br>もっと近くに。</h1>
+        <p>友だちとつながる、シンプルなチャット。<br>mellowから会話を始めよう。</p>
+      </div>
+      <div class="chat-art" aria-hidden="true">
+        <div class="art-orb"></div><i class="art-dot one"></i><i class="art-dot two"></i><i class="art-dot three"></i>
+        <div class="chat-bubble left"><span class="bubble-avatar">🌿</span><span>おはよう！元気？</span></div>
+        <div class="art-center">m</div>
+        <div class="chat-bubble right"><span>うん、また話そう！</span><span class="bubble-avatar">☀️</span></div>
+      </div>
+      <p class="intro-foot">友だちとの会話を、ひとつの場所に。</p>
+    </aside>
+    <section class="form-side">
+      <div class="form-wrap">
+        <a class="brand mobile-brand" href="./index.html" aria-label="mellow ホーム"><span class="brand-mark">m</span><span>mellow</span></a>
+        <p class="form-kicker" id="formKicker">WELCOME BACK</p>
+        <h2 id="formTitle">おかえりなさい</h2>
+        <p class="form-subtitle" id="formSubtitle">アカウントにログインして、会話を続けましょう。</p>
+        <div class="mode-switch" role="tablist" aria-label="ログインまたは新規登録">
+          <button class="mode-tab active" id="loginTab" type="button" role="tab" aria-selected="true">ログイン</button>
+          <button class="mode-tab" id="signupTab" type="button" role="tab" aria-selected="false">新規登録</button>
+        </div>
+        <form id="authForm">
+          <label class="field" id="displayNameField" hidden>
+            <span class="field-label">表示名</span>
+            <input id="displayName" name="displayName" type="text" maxlength="40" autocomplete="nickname" placeholder="例：ゆうた">
+          </label>
+          <label class="field">
+            <span class="field-label">メールアドレス</span>
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com">
+          </label>
+          <label class="field">
+            <span class="field-label">パスワード</span>
+            <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="6文字以上">
+          </label>
+          <div id="formMessage" class="form-message" role="status" aria-live="polite" hidden></div>
+          <button class="submit" id="submitButton" type="submit">ログイン</button>
+        </form>
+        <p class="under-form" id="underForm">ログインすると、友だちとのトークを利用できます。</p>
+      </div>
+    </section>
+  </section>
+</main>
+<script>
+const SUPABASE_URL='https://vxghlwzbmeugozlquffc.supabase.co';
+const API_KEY='sb_publishable_7gIQg6Y8Ys1AQjJy99ER6g_IkHbaHex';
+const SESSION_KEY='mellow-supabase-session';
+let mode='login';
+const form=document.getElementById('authForm');
+const emailInput=document.getElementById('email');
+const passwordInput=document.getElementById('password');
+const displayNameInput=document.getElementById('displayName');
+const displayNameField=document.getElementById('displayNameField');
+const message=document.getElementById('formMessage');
+const submitButton=document.getElementById('submitButton');
+function showMessage(text,type){message.textContent=text;message.className='form-message '+type;message.hidden=false}
+function clearMessage(){message.textContent='';message.hidden=true}
+function setMode(next){mode=next;const signup=mode==='signup';document.getElementById('loginTab').classList.toggle('active',!signup);document.getElementById('signupTab').classList.toggle('active',signup);document.getElementById('loginTab').setAttribute('aria-selected',String(!signup));document.getElementById('signupTab').setAttribute('aria-selected',String(signup));document.getElementById('formKicker').textContent=signup?'CREATE YOUR ACCOUNT':'WELCOME BACK';document.getElementById('formTitle').textContent=signup?'mellowをはじめよう':'おかえりなさい';document.getElementById('formSubtitle').textContent=signup?'メールアドレスでアカウントを作成します。':'アカウントにログインして、会話を続けましょう。';document.getElementById('underForm').textContent=signup?'表示名とメールアドレスを入力してください。':'ログインすると、友だちとのトークを利用できます。';displayNameField.hidden=!signup;displayNameInput.required=signup;passwordInput.autocomplete=signup?'new-password':'current-password';submitButton.textContent=signup?'アカウントを作成':'ログイン';clearMessage()}
+document.getElementById('loginTab').addEventListener('click',()=>setMode('login'));
+document.getElementById('signupTab').addEventListener('click',()=>setMode('signup'));
+form.addEventListener('submit',async event=>{event.preventDefault();clearMessage();const email=emailInput.value.trim();const password=passwordInput.value;const displayName=displayNameInput.value.trim();if(!email||!password||(mode==='signup'&&!displayName)){showMessage('必要な項目を入力してください。','error');return}submitButton.disabled=true;submitButton.textContent='処理中…';try{const signup=mode==='signup';const response=await fetch(SUPABASE_URL+(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{'apikey':API_KEY,'Content-Type':'application/json'},body:JSON.stringify(signup?{email,password,data:{display_name:displayName}}:{email,password})});const data=await response.json();if(!response.ok)throw new Error(data.msg||data.error_description||data.message||'認証に失敗しました。入力内容をご確認ください。');if(signup&&!data.access_token){setMode('login');emailInput.value=email;showMessage('登録を受け付けました。確認メールのリンクを開いてから、こちらでログインしてください。','success');return}localStorage.setItem(SESSION_KEY,JSON.stringify(data));window.location.replace('./index.html')}catch(error){showMessage(error.message||'通信に失敗しました。時間をおいて再度お試しください。','error')}finally{submitButton.disabled=false;submitButton.textContent=mode==='signup'?'アカウントを作成':'ログイン'}});
+try{const saved=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(saved?.access_token)window.location.replace('./index.html')}catch{}
+</script>
+</body>
+</html>
